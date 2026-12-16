@@ -1,0 +1,426 @@
+
+{% extends "base.html" %}
+
+{% block title %}Inventario Vehicular | EVERTRAN CLOUD{% endblock %}
+
+{% block content %}
+
+{% set total = vehiculos|length %}
+{% set puerto = vehiculos|selectattr('estado', 'equalto', 'En Puerto Callao')|list|length %}
+{% set patio = vehiculos|selectattr('estado', 'equalto', 'En Patio Lurín')|list|length %}
+{% set taller = vehiculos|selectattr('estado', 'equalto', 'En Taller PDI')|list|length %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h2 class="fw-bold mb-1">Inventario Vehicular VIN</h2>
+        <p class="text-muted mb-0">Control y trazabilidad de unidades automotrices</p>
+    </div>
+
+    <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#modalNuevoVehiculo">
+        <i class="bi bi-plus-circle me-2"></i>Registrar vehículo
+    </button>
+</div>
+
+<!-- INDICADORES -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Vehículos registrados</div>
+                <div class="fs-3 fw-bold">{{ total }}</div>
+                <i class="bi bi-car-front text-primary fs-4"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">En Puerto Callao</div>
+                <div class="fs-3 fw-bold">{{ puerto }}</div>
+                <i class="bi bi-water text-info fs-4"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">En Patio Lurín</div>
+                <div class="fs-3 fw-bold">{{ patio }}</div>
+                <i class="bi bi-buildings text-success fs-4"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">En Taller PDI</div>
+                <div class="fs-3 fw-bold">{{ taller }}</div>
+                <i class="bi bi-tools text-warning fs-4"></i>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- BÚSQUEDA -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('inventario') }}" class="row g-2">
+            <div class="col-md-10">
+                <input
+                    type="text"
+                    name="buscar"
+                    class="form-control"
+                    placeholder="Buscar por VIN, marca o modelo..."
+                    value="{{ busqueda }}"
+                >
+            </div>
+            <div class="col-md-2 d-grid">
+                <button class="btn btn-dark" type="submit">
+                    <i class="bi bi-search me-1"></i> Buscar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- TABLA DE VEHÍCULOS -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">Unidades registradas</h5>
+            <span class="badge bg-primary">{{ total }} vehículos</span>
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">VIN</th>
+                        <th>Vehículo</th>
+                        <th>Cliente</th>
+                        <th>Ubicación</th>
+                        <th>Estado logístico</th>
+                        <th>Último PDI</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for vehiculo in vehiculos %}
+                    {% set inspeccion = ultima_inspeccion(vehiculo) %}
+
+                    <tr>
+                        <td class="ps-3">
+                            <span class="fw-bold text-primary">{{ vehiculo.vin }}</span>
+                            <div class="small text-muted">ID: {{ vehiculo.id }}</div>
+                        </td>
+
+                        <td>
+                            <div class="fw-semibold">{{ vehiculo.marca }} {{ vehiculo.modelo }}</div>
+                            <small class="text-muted">
+                                {{ vehiculo.anio }} · {{ vehiculo.color }}
+                            </small>
+                        </td>
+
+                        <td>{{ vehiculo.cliente.razon_social }}</td>
+
+                        <td>
+                            {{ vehiculo.ubicacion_patio or 'Sin ubicación asignada' }}
+                        </td>
+
+                        <td>
+                            {% if vehiculo.estado == 'En Puerto Callao' %}
+                                <span class="badge bg-info text-dark">{{ vehiculo.estado }}</span>
+                            {% elif vehiculo.estado == 'En Patio Lurín' %}
+                                <span class="badge bg-success">{{ vehiculo.estado }}</span>
+                            {% elif vehiculo.estado == 'En Taller PDI' %}
+                                <span class="badge bg-warning text-dark">{{ vehiculo.estado }}</span>
+                            {% elif vehiculo.estado == 'Listo para Despacho' %}
+                                <span class="badge bg-primary">{{ vehiculo.estado }}</span>
+                            {% elif vehiculo.estado == 'En Tránsito' %}
+                                <span class="badge bg-dark">{{ vehiculo.estado }}</span>
+                            {% elif vehiculo.estado == 'Entregado' %}
+                                <span class="badge bg-secondary">{{ vehiculo.estado }}</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark">{{ vehiculo.estado }}</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if inspeccion %}
+                                {% if inspeccion.dictamen == 'Aprobado PDI' %}
+                                    <span class="badge bg-success">Aprobado</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Observado</span>
+                                {% endif %}
+                                <div class="small text-muted">
+                                    {{ inspeccion.fecha_inspeccion.strftime('%d/%m/%Y') }}
+                                </div>
+                            {% else %}
+                                <span class="badge bg-secondary">Sin inspección</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-center">
+                            {% if vehiculo.estado not in ['En Tránsito', 'Entregado'] %}
+                                <button
+                                    class="btn btn-sm btn-outline-primary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalEditar{{ vehiculo.id }}"
+                                    title="Editar vehículo"
+                                >
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                            {% endif %}
+
+                            {% if not vehiculo.despachos %}
+                                <form method="POST" action="{{ url_for('inventario') }}" class="d-inline"
+                                      onsubmit="return confirm('¿Estás seguro de eliminar este vehículo?');">
+                                    <input type="hidden" name="accion" value="eliminar">
+                                    <input type="hidden" name="id" value="{{ vehiculo.id }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar vehículo">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-car-front fs-1 d-block mb-2"></i>
+                            No se encontraron vehículos registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<!-- MODAL: REGISTRAR VEHÍCULO -->
+<div class="modal fade" id="modalNuevoVehiculo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('inventario') }}">
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-plus-circle me-2"></i>Registrar nuevo vehículo
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" name="accion" value="crear">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Número VIN *</label>
+                            <input type="text" name="vin" class="form-control"
+                                   minlength="17" maxlength="17" required
+                                   pattern="[A-HJ-NPR-Z0-9]{17}"
+                                   placeholder="17 caracteres alfanuméricos">
+                            <small class="text-muted">No se permiten las letras I, O ni Q.</small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Cliente *</label>
+                            <select name="cliente_id" class="form-select" required>
+                                <option value="">Seleccionar cliente</option>
+                                {% for cliente in clientes %}
+                                <option value="{{ cliente.id }}">{{ cliente.razon_social }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Marca *</label>
+                            <input type="text" name="marca" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Modelo *</label>
+                            <input type="text" name="modelo" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Año *</label>
+                            <input type="number" name="anio" class="form-control"
+                                   min="1900" max="2100" value="2026" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Color</label>
+                            <input type="text" name="color" class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Ubicación en patio</label>
+                            <input type="text" name="ubicacion_patio" class="form-control"
+                                   placeholder="Ej. Patio A-01">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Fecha de ingreso *</label>
+                            <input type="date" name="fecha_ingreso" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Estado logístico inicial</label>
+                            <select name="estado" class="form-select" required>
+                                <option value="En Puerto Callao">En Puerto Callao</option>
+                                <option value="En Patio Lurín">En Patio Lurín</option>
+                                <option value="En Taller PDI">En Taller PDI</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Observaciones</label>
+                            <textarea name="observaciones" class="form-control"
+                                      rows="3" placeholder="Información adicional del vehículo..."></textarea>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i> Registrar vehículo
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- MODALES: EDITAR VEHÍCULOS -->
+{% for vehiculo in vehiculos %}
+{% if vehiculo.estado not in ['En Tránsito', 'Entregado'] %}
+
+<div class="modal fade" id="modalEditar{{ vehiculo.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('inventario') }}">
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">
+                        Editar vehículo {{ vehiculo.vin }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" name="accion" value="editar">
+                    <input type="hidden" name="id" value="{{ vehiculo.id }}">
+
+                    <div class="alert alert-light border small">
+                        <strong>VIN:</strong> {{ vehiculo.vin }}
+                        <span class="text-muted ms-2">El VIN no puede modificarse.</span>
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Cliente *</label>
+                            <select name="cliente_id" class="form-select" required>
+                                {% for cliente in clientes %}
+                                <option value="{{ cliente.id }}"
+                                    {% if cliente.id == vehiculo.cliente_id %}selected{% endif %}>
+                                    {{ cliente.razon_social }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Marca *</label>
+                            <input type="text" name="marca" class="form-control"
+                                   value="{{ vehiculo.marca }}" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Modelo *</label>
+                            <input type="text" name="modelo" class="form-control"
+                                   value="{{ vehiculo.modelo }}" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Año *</label>
+                            <input type="number" name="anio" class="form-control"
+                                   value="{{ vehiculo.anio }}" min="1900" max="2100" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Color</label>
+                            <input type="text" name="color" class="form-control"
+                                   value="{{ vehiculo.color }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Ubicación en patio</label>
+                            <input type="text" name="ubicacion_patio" class="form-control"
+                                   value="{{ vehiculo.ubicacion_patio or '' }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Fecha de ingreso *</label>
+                            <input type="date" name="fecha_ingreso" class="form-control"
+                                   value="{{ vehiculo.fecha_ingreso.strftime('%Y-%m-%d') if vehiculo.fecha_ingreso else '' }}"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Estado logístico</label>
+                            <select name="estado" class="form-select" required>
+                                {% for estado in estados_vehiculo %}
+                                    {% if estado not in ['Listo para Despacho', 'En Tránsito', 'Entregado'] %}
+                                    <option value="{{ estado }}"
+                                        {% if estado == vehiculo.estado %}selected{% endif %}>
+                                        {{ estado }}
+                                    </option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Observaciones</label>
+                            <textarea name="observaciones" class="form-control" rows="3">{{ vehiculo.observaciones or '' }}</textarea>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i> Guardar cambios
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+{% endfor %}
+
+{% endblock %}

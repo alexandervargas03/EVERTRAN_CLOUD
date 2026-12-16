@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Simulación de viaje | EVERTRAN CLOUD{% endblock %}
+
+{% block content %}
+
+<div class="page-heading d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+        <h1>Simulación de viaje</h1>
+        <p>Configura un despacho y observa cómo el camión recorre la carretera, con paradas e incidencias en el camino. No modifica datos reales.</p>
+    </div>
+</div>
+
+<div class="row g-3">
+
+    <!-- CONFIGURACIÓN -->
+    <div class="col-lg-4">
+        <div class="content-card">
+            <div class="fw-semibold mb-3"><i class="bi bi-sliders text-primary me-1"></i>Datos de la simulación</div>
+
+            {% if precarga %}
+            <label class="form-label small mb-1">Cargar desde un despacho en curso</label>
+            <select id="sim-precarga" class="form-select form-select-sm mb-3">
+                <option value="">— Manual —</option>
+                {% for p in precarga %}
+                <option value='{{ p|tojson|forceescape }}'>{{ p.etiqueta }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label small mb-1">Origen</label>
+                    <select id="sim-origen" class="form-select form-select-sm">
+                        {% for c in ciudades %}<option value="{{ c.clave }}" {% if c.clave == 'lurin' %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Destino</label>
+                    <select id="sim-destino" class="form-select form-select-sm">
+                        {% for c in ciudades %}<option value="{{ c.clave }}" {% if c.clave == 'arequipa' %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Placa cigüeña</label>
+                    <input id="sim-placa" class="form-control form-control-sm" value="ABC-123">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Vehículos</label>
+                    <input id="sim-vehiculos" type="number" min="1" max="12" value="6" class="form-control form-control-sm">
+                </div>
+                <div class="col-12">
+                    <label class="form-label small mb-1">Conductor</label>
+                    <input id="sim-conductor" class="form-control form-control-sm" value="Conductor de prueba">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Velocidad promedio (km/h)</label>
+                    <input id="sim-vel" type="number" min="20" max="120" value="70" class="form-control form-control-sm">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Salida</label>
+                    <input id="sim-salida" type="datetime-local" class="form-control form-control-sm">
+                </div>
+            </div>
+
+            <div class="mt-3 small">
+                <div class="form-check"><input id="sim-descanso" class="form-check-input" type="checkbox" checked>
+                    <label class="form-check-label" for="sim-descanso">Descanso del conductor (cada 4 h)</label></div>
+                <div class="form-check"><input id="sim-combustible" class="form-check-input" type="checkbox" checked>
+                    <label class="form-check-label" for="sim-combustible">Paradas de combustible</label></div>
+                <div class="form-check"><input id="sim-incidencias" class="form-check-input" type="checkbox" checked>
+                    <label class="form-check-label" for="sim-incidencias">Incidencias aleatorias (tráfico, neblina, llanta…)</label></div>
+            </div>
+
+            <label class="form-label small mt-3 mb-1">Velocidad de la simulación</label>
+            <select id="sim-factor" class="form-select form-select-sm">
+                <option value="120">Lenta (1 s = 2 min)</option>
+                <option value="600" selected>Normal (1 s = 10 min)</option>
+                <option value="1800">Rápida (1 s = 30 min)</option>
+                <option value="6000">Muy rápida (1 s ≈ 1,7 h)</option>
+            </select>
+
+            <div class="d-flex gap-2 mt-3">
+                <button id="sim-iniciar" class="btn btn-primary btn-sm flex-grow-1">
+                    <i class="bi bi-play-fill me-1"></i>Iniciar simulación
+                </button>
+                <button id="sim-reiniciar" class="btn btn-outline-secondary btn-sm" title="Reiniciar">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+            </div>
+            <div class="form-check mt-2 small">
+                <input id="sim-seguir" class="form-check-input" type="checkbox" checked>
+                <label class="form-check-label" for="sim-seguir">Mantener el camión centrado</label>
+            </div>
+            <small id="sim-aviso" class="text-muted"></small>
+        </div>
+
+        <div class="content-card mt-3">
+            <div class="fw-semibold mb-2"><i class="bi bi-list-check text-primary me-1"></i>Actividades del viaje</div>
+            <div id="sim-log" style="max-height:340px;overflow:auto">
+                <div class="text-muted small">Pulsa «Iniciar simulación» para comenzar.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAPA + INDICADORES -->
+    <div class="col-lg-8">
+        <div class="row g-2 mb-3 text-center">
+            <div class="col-6 col-md-3"><div class="content-card py-2">
+                <div class="text-secondary" style="font-size:11px">Estado</div><div id="sim-estado" class="mt-1">—</div></div></div>
+            <div class="col-6 col-md-3"><div class="content-card py-2">
+                <div class="text-secondary" style="font-size:11px">Reloj simulado</div><div id="sim-reloj" class="fw-bold">—</div></div></div>
+            <div class="col-4 col-md-2"><div class="content-card py-2">
+                <div class="text-secondary" style="font-size:11px">Velocidad</div><div id="sim-vact" class="fw-bold">—</div></div></div>
+            <div class="col-4 col-md-2"><div class="content-card py-2">
+                <div class="text-secondary" style="font-size:11px">Combustible</div><div id="sim-comb" class="fw-bold">—</div></div></div>
+            <div class="col-4 col-md-2"><div class="content-card py-2">
+                <div class="text-secondary" style="font-size:11px">ETA</div><div id="sim-eta" class="fw-bold" style="font-size:12px">—</div></div></div>
+        </div>
+
+        <div class="content-card p-0 overflow-hidden">
+            <div id="sim-mapa" style="height:480px"></div>
+            <div class="px-3 pt-2">
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>Progreso del recorrido</span><span id="sim-km">0 / 0 km</span>
+                </div>
+                <div class="progress" style="height:18px">
+                    <div id="sim-barra" class="progress-bar bg-success" style="width:0%">0%</div>
+                </div>
+            </div>
+            <div id="sim-resumen" class="alert alert-light border m-3 small d-none"></div>
+            <div class="pb-3"></div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='simulacion.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const $ = id => document.getElementById(id);
+    const ahora = new Date(); ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
+    $("sim-salida").value = ahora.toISOString().slice(0, 16);
+
+    iniciarSimulador({
+        mapa: $("sim-mapa"), origen: $("sim-origen"), destino: $("sim-destino"),
+        placa: $("sim-placa"), vehiculos: $("sim-vehiculos"), conductor: $("sim-conductor"),
+        vel: $("sim-vel"), salida: $("sim-salida"), descanso: $("sim-descanso"),
+        combustible: $("sim-combustible"), incidencias: $("sim-incidencias"),
+        factor: $("sim-factor"), btnIniciar: $("sim-iniciar"), btnReiniciar: $("sim-reiniciar"),
+        seguir: $("sim-seguir"), aviso: $("sim-aviso"), log: $("sim-log"), barra: $("sim-barra"),
+        km: $("sim-km"), vact: $("sim-vact"), reloj: $("sim-reloj"), comb: $("sim-comb"),
+        estado: $("sim-estado"), eta: $("sim-eta"), resumen: $("sim-resumen"),
+    }, { ciudades: {{ ciudades|tojson }} });
+
+    const pre = $("sim-precarga");
+    if (pre) pre.addEventListener("change", function () {
+        if (!pre.value) return;
+        const p = JSON.parse(pre.value);
+        $("sim-origen").value = p.origen;
+        if (p.destino) $("sim-destino").value = p.destino;
+        $("sim-placa").value = p.placa; $("sim-vehiculos").value = p.vehiculos;
+        $("sim-conductor").value = p.conductor;
+    });
+});
+</script>
+{% endblock %}

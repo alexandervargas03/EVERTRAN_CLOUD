@@ -1,0 +1,561 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EVERTRAN CLOUD{% endblock %}</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Fuente -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary: #2563eb;
+            --sidebar-bg: #111827;
+            --page-bg: #f3f6fb;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--page-bg);
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: var(--sidebar-bg);
+            color: white;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            transition: transform .3s ease;
+            overflow-y: auto;
+        }
+
+        .brand {
+            padding: 25px 22px;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #2563eb;
+            border-radius: 12px;
+            font-size: 23px;
+            color: white;
+        }
+
+        .brand-name {
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .brand-subtitle {
+            color: #94a3b8;
+            font-size: 10px;
+            letter-spacing: 1.5px;
+        }
+
+        .menu-label {
+            color: #64748b;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            padding: 24px 22px 10px;
+            text-transform: uppercase;
+        }
+
+        .sidebar-menu {
+            padding: 0 12px;
+        }
+
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            color: #cbd5e1;
+            text-decoration: none;
+            padding: 12px 14px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 5px;
+            transition: all .2s ease;
+        }
+
+        .sidebar-menu a i {
+            font-size: 17px;
+            width: 20px;
+        }
+
+        .sidebar-menu a:hover {
+            background: #1e293b;
+            color: white;
+        }
+
+        .sidebar-menu a.active {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 5px 15px rgba(37,99,235,.25);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 18px;
+            border-top: 1px solid rgba(255,255,255,.08);
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #cbd5e1;
+            font-size: 11px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        .main-wrapper {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 75px;
+            background: white;
+            border-bottom: 1px solid #e5eaf1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky;
+            top: 0;
+            z-index: 900;
+        }
+
+        .topbar-title {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .topbar-subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .user-avatar {
+            width: 38px;
+            height: 38px;
+            background: #dbeafe;
+            color: #1d4ed8;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        .page-content {
+            padding: 30px 32px;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -.7px;
+            margin-bottom: 5px;
+        }
+
+        .page-heading p {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .content-card {
+            background: white;
+            border: 1px solid #e8edf4;
+            border-radius: 13px;
+            padding: 22px;
+            box-shadow: 0 2px 8px rgba(15,23,42,.025);
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .section-subtitle {
+            color: var(--text-muted);
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+        }
+
+        .table {
+            font-size: 12px;
+            vertical-align: middle;
+        }
+
+        .table thead th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+            font-weight: 700;
+            border-bottom: 1px solid #e5eaf1;
+            padding: 13px 12px;
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            padding: 13px 12px;
+            border-color: #edf1f6;
+        }
+
+        .form-control, .form-select {
+            font-size: 13px;
+            border-color: #dce3ec;
+            padding: 10px 12px;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #93c5fd;
+            box-shadow: 0 0 0 .2rem rgba(37,99,235,.1);
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            border: 0;
+            background: transparent;
+            font-size: 23px;
+        }
+
+        @media (max-width: 991px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .main-wrapper {
+                margin-left: 0;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .topbar {
+                padding: 0 18px;
+            }
+
+            .page-content {
+                padding: 22px 16px;
+            }
+        }
+    </style>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar" id="sidebar">
+
+        <!-- LOGOTIPO -->
+        <div class="brand">
+            <div class="d-flex align-items-center gap-3">
+                <div class="brand-icon">
+                    <i class="bi bi-truck-front-fill"></i>
+                </div>
+
+                <div>
+                    <div class="brand-name">EVERTRAN</div>
+                    <div class="brand-subtitle">CLOUD LOGISTICS</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL PRINCIPAL -->
+        <div class="menu-label">Panel principal</div>
+
+        <nav class="sidebar-menu">
+
+            <a href="{{ url_for('dashboard') }}"
+               class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2-fill"></i>
+                Dashboard
+            </a>
+
+        </nav>
+
+        <!-- OPERACIONES LOGÍSTICAS -->
+        <div class="menu-label">Operaciones logísticas</div>
+
+        <nav class="sidebar-menu">
+
+            {% if puede_ver('inventario') %}
+            <a href="{{ url_for('inventario') }}"
+               class="{% if request.endpoint == 'inventario' %}active{% endif %}">
+                <i class="bi bi-car-front-fill"></i>
+                Inventario vehicular VIN
+            </a>
+            {% endif %}
+
+            {% if puede_ver('pdi') %}
+            <a href="{{ url_for('pdi') }}"
+               class="{% if request.endpoint == 'pdi' %}active{% endif %}">
+                <i class="bi bi-clipboard2-check-fill"></i>
+                Inspección PDI
+            </a>
+            {% endif %}
+
+            {% if puede_ver('seguimiento') %}
+            <a href="{{ url_for('seguimiento') }}"
+               class="{% if request.endpoint == 'seguimiento' %}active{% endif %}">
+                <i class="bi bi-geo-alt-fill"></i>
+                Seguimiento
+            </a>
+            {% endif %}
+
+            {% if puede_ver('simulacion') %}
+            <a href="{{ url_for('simulacion') }}"
+               class="{% if request.endpoint == 'simulacion' %}active{% endif %}">
+                <i class="bi bi-play-circle-fill"></i>
+                Simulación
+            </a>
+            {% endif %}
+
+            {% if puede_ver('despachos') %}
+            <a href="{{ url_for('despachos') }}"
+               class="{% if request.endpoint in ['despachos', 'detalle_despacho'] %}active{% endif %}">
+                <i class="bi bi-signpost-split-fill"></i>
+                Despachos y TMS
+            </a>
+            {% endif %}
+
+            {% if puede_ver('ciguenas') %}
+            <a href="{{ url_for('ciguenas') }}"
+               class="{% if request.endpoint == 'ciguenas' %}active{% endif %}">
+                <i class="bi bi-truck"></i>
+                Flota de cigüeñas
+            </a>
+            {% endif %}
+
+        </nav>
+
+        <!-- ADMINISTRACIÓN -->
+        <div class="menu-label">Administración</div>
+
+        <nav class="sidebar-menu">
+
+            {% if puede_ver('conductores_clientes_gastos') %}
+            <a href="{{ url_for('conductores_clientes_gastos') }}"
+               class="{% if request.endpoint == 'conductores_clientes_gastos' %}active{% endif %}">
+                <i class="bi bi-people-fill"></i>
+                Recursos y finanzas
+            </a>
+            {% endif %}
+
+            {% if puede_ver('reportes') %}
+            <a href="{{ url_for('reportes') }}"
+               class="{% if request.endpoint == 'reportes' %}active{% endif %}">
+                <i class="bi bi-bar-chart-line-fill"></i>
+                Reportes gerenciales
+            </a>
+            {% endif %}
+
+            {% if puede_ver('bitacora') %}
+            <a href="{{ url_for('bitacora') }}"
+               class="{% if request.endpoint == 'bitacora' %}active{% endif %}">
+                <i class="bi bi-journal-text"></i>
+                Bitácora de auditoría
+            </a>
+            {% endif %}
+
+        </nav>
+
+        <!-- PIE DEL MENÚ -->
+        <div class="sidebar-footer">
+            <div class="system-status">
+                <span class="status-dot"></span>
+                Sistema operativo
+            </div>
+
+            <div class="text-secondary mt-2" style="font-size:10px;">
+                EVERTRAN CLOUD · v2.0 · {{ entorno }}
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="main-wrapper">
+
+        <!-- BARRA SUPERIOR -->
+        <header class="topbar">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">
+                    <i class="bi bi-list"></i>
+                </button>
+
+                <div>
+                    <div class="topbar-title">
+                        Sistema de Gestión Logística Automotriz
+                    </div>
+
+                    <div class="topbar-subtitle">
+                        Plataforma de control y operaciones · Lurín, Lima
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="text-end d-none d-sm-block">
+                    <div class="fw-semibold" style="font-size:12px;">
+                        {{ usuario_actual.nombre if usuario_actual else '' }}
+                    </div>
+
+                    <div class="text-secondary text-capitalize" style="font-size:10px;">
+                        {{ usuario_actual.rol if usuario_actual else '' }}
+                    </div>
+                </div>
+
+                <div class="user-avatar">
+                    {{ usuario_actual.nombre[0] if usuario_actual else '?' }}
+                </div>
+
+                {% if usuario_actual %}
+                <form method="POST" action="{{ url_for('logout') }}" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary"
+                            title="Cerrar sesión">
+                        <i class="bi bi-box-arrow-right"></i>
+                    </button>
+                </form>
+                {% endif %}
+
+            </div>
+
+        </header>
+
+        <!-- CONTENIDO DE CADA PÁGINA -->
+        <main class="page-content">
+
+            <!-- MENSAJES DEL SISTEMA -->
+            {% with mensajes = get_flashed_messages(with_categories=true) %}
+                {% if mensajes %}
+                    {% for categoria, mensaje in mensajes %}
+                        <div class="alert alert-{{ categoria }} alert-dismissible fade show"
+                             role="alert"
+                             style="font-size:13px;">
+
+                            {{ mensaje }}
+
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert">
+                            </button>
+
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+
+        </main>
+
+        <!-- PIE DE PÁGINA -->
+        <footer class="text-center text-secondary py-4"
+                style="font-size:10px;">
+            © 2026 EVERTRAN CLOUD · Sistema de Gestión Logística Automotriz
+        </footer>
+
+    </div>
+
+    <!-- BOOTSTRAP -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- MENÚ MÓVIL -->
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('show');
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="{{ url_for('static', filename='mapa.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+
+
+    <script>
+    // Inserta el token CSRF en todos los formularios POST
+    document.addEventListener('DOMContentLoaded', function () {
+        var token = "{{ csrf_token() }}";
+        document.querySelectorAll('form').forEach(function (f) {
+            if ((f.getAttribute('method') || 'get').toLowerCase() === 'post' &&
+                !f.querySelector('input[name=csrf_token]')) {
+                var i = document.createElement('input');
+                i.type = 'hidden'; i.name = 'csrf_token'; i.value = token;
+                f.appendChild(i);
+            }
+        });
+    });
+    </script>
+</body>
+</html>

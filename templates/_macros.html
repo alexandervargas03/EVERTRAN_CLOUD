@@ -1,0 +1,45 @@
+{# Badge del estado de plazo de un despacho (ETA). Uso: {{ badge_plazo(despacho) }} #}
+{% macro badge_plazo(d) -%}
+    {%- set plazo = d.estado_plazo -%}
+    {%- if plazo == 'Atrasado' -%}
+        <span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Atrasado {{ d.retraso|duracion }}</span>
+    {%- elif plazo == 'En plazo' -%}
+        <span class="badge bg-success-subtle text-success border border-success-subtle">En plazo</span>
+    {%- elif plazo == 'A tiempo' -%}
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Entregado a tiempo</span>
+    {%- elif plazo == 'Con retraso' -%}
+        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Entregado con retraso {{ d.retraso|duracion }}</span>
+    {%- else -%}
+        <span class="badge bg-light text-secondary border">Sin ETA</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{# Línea de tiempo de eventos. Uso: {{ linea_tiempo(despacho.eventos) }} #}
+{% macro linea_tiempo(eventos) -%}
+    {%- set iconos = {
+        'Despacho confirmado': ['bi-box-arrow-right', 'text-primary'],
+        'Punto de control': ['bi-geo-alt-fill', 'text-info'],
+        'Incidencia': ['bi-exclamation-octagon-fill', 'text-danger'],
+        'Llegada al destino': ['bi-flag-fill', 'text-warning'],
+        'Entrega confirmada': ['bi-check-circle-fill', 'text-success']
+    } -%}
+    <ul class="list-unstyled mb-0">
+    {%- for e in eventos|reverse %}
+        {%- set ic = iconos.get(e.tipo, ['bi-circle-fill', 'text-secondary']) %}
+        <li class="d-flex gap-3 pb-3 {% if not loop.last %}border-start-0{% endif %}">
+            <div class="pt-1"><i class="bi {{ ic[0] }} {{ ic[1] }} fs-5"></i></div>
+            <div class="flex-grow-1">
+                <div class="d-flex justify-content-between flex-wrap">
+                    <strong>{{ e.tipo }}</strong>
+                    <small class="text-muted">{{ e.fecha.strftime('%d/%m/%Y %H:%M') }}</small>
+                </div>
+                {% if e.ubicacion %}<div class="small"><i class="bi bi-geo-alt me-1"></i>{{ e.ubicacion }}</div>{% endif %}
+                {% if e.descripcion %}<div class="small text-secondary">{{ e.descripcion }}</div>{% endif %}
+                {% if e.usuario %}<small class="text-muted">Registrado por {{ e.usuario }}</small>{% endif %}
+            </div>
+        </li>
+    {%- else %}
+        <li class="text-muted small">Aún no hay eventos registrados.</li>
+    {%- endfor %}
+    </ul>
+{%- endmacro %}

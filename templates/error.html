@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error {{ codigo }} | EVERTRAN CLOUD{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+    <div class="display-1 fw-bold text-primary">{{ codigo }}</div>
+    <p class="fs-5 text-muted">{{ mensaje }}</p>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Volver al dashboard</a>
+</div>
+{% endblock %}

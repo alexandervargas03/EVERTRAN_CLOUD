@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: evertran
+      POSTGRES_PASSWORD: evertran
+      POSTGRES_DB: evertran
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evertran"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    build: .
+    expose:
+      - "8000"
+    environment:
+      APP_ENV: production
+      SECRET_KEY: "e6aa96acfe8c51931f9ea858e061a4c61617c913e423cf630c057f419b99a74c"
+      DATABASE_URL: "postgresql://evertran:evertran12@evertran-db.ceb2ase0671r.us-east-1.rds.amazonaws.com:5432/evertran"
+      S3_BUCKET: "evertran-evidencias-grupo2"
+      AWS_REGION: "us-east-1"
+      SEED_ON_START: "1"
+      DEMO_PASSWORD: "Evertran2026!"
+      SESSION_COOKIE_SECURE: "0"
+      PORT: "8000"
+    restart: unless-stopped
+
+  nginx-proxy:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+volumes:
+  pgdata:

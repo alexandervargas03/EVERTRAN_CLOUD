@@ -1,0 +1,649 @@
+
+{% extends "base.html" %}
+{% from "_macros.html" import badge_plazo %}
+
+{% block title %}Dashboard Gerencial | EVERTRAN CLOUD{% endblock %}
+
+{% block content %}
+
+<!-- ENCABEZADO -->
+<div class="page-heading d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+    <div>
+        <h1>Dashboard Gerencial</h1>
+        <p>Resumen general de las operaciones logísticas automotrices.</p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-success-subtle text-success px-3 py-2">
+            <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>
+            Sistema activo
+        </span>
+
+        <span class="badge bg-light text-secondary border px-3 py-2">
+            <i class="bi bi-calendar3 me-1"></i>
+            {{ fecha_actual.strftime('%d/%m/%Y') }}
+        </span>
+    </div>
+
+</div>
+
+<!-- INDICADORES KPI -->
+<div class="row g-3 mb-4">
+
+    <!-- TOTAL VEHÍCULOS -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="content-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-secondary" style="font-size:11px;">
+                        Total de vehículos
+                    </div>
+
+                    <div class="fw-bold mt-2" style="font-size:28px;">
+                        {{ indicadores.total_vehiculos }}
+                    </div>
+
+                    <div class="text-secondary mt-1" style="font-size:10px;">
+                        Unidades registradas en el sistema
+                    </div>
+                </div>
+
+                <div class="rounded-3 p-3 bg-primary-subtle text-primary">
+                    <i class="bi bi-car-front-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VEHÍCULOS EN PATIO -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="content-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-secondary" style="font-size:11px;">
+                        Unidades en patio
+                    </div>
+
+                    <div class="fw-bold mt-2" style="font-size:28px;">
+                        {{ indicadores.unidades_patio }}
+                    </div>
+
+                    <div class="text-secondary mt-1" style="font-size:10px;">
+                        Vehículos ubicados en Lurín
+                    </div>
+                </div>
+
+                <div class="rounded-3 p-3 bg-info-subtle text-info">
+                    <i class="bi bi-buildings-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VEHÍCULOS EN TRÁNSITO -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="content-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-secondary" style="font-size:11px;">
+                        Unidades en tránsito
+                    </div>
+
+                    <div class="fw-bold mt-2" style="font-size:28px;">
+                        {{ indicadores.unidades_transito }}
+                    </div>
+
+                    <div class="text-secondary mt-1" style="font-size:10px;">
+                        Vehículos en distribución
+                    </div>
+                </div>
+
+                <div class="rounded-3 p-3 bg-warning-subtle text-warning">
+                    <i class="bi bi-truck-front-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VEHÍCULOS EN TALLER -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="content-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-secondary" style="font-size:11px;">
+                        Unidades en taller PDI
+                    </div>
+
+                    <div class="fw-bold mt-2" style="font-size:28px;">
+                        {{ indicadores.unidades_taller }}
+                    </div>
+
+                    <div class="text-secondary mt-1" style="font-size:10px;">
+                        Pendientes de inspección o revisión
+                    </div>
+                </div>
+
+                <div class="rounded-3 p-3 bg-danger-subtle text-danger">
+                    <i class="bi bi-tools fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- CUMPLIMIENTO DE PLAZOS Y RETRASOS -->
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="content-card h-100">
+            <div class="text-secondary" style="font-size:11px;">Despachos en curso</div>
+            <div class="fw-bold mt-2" style="font-size:28px;">{{ plazos.n_en_curso }}</div>
+            <div class="text-secondary mt-1" style="font-size:10px;">{{ plazos.n_en_plazo }} en plazo</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="content-card h-100 {% if plazos.n_atrasados %}border border-danger{% endif %}">
+            <div class="text-secondary" style="font-size:11px;">Despachos atrasados</div>
+            <div class="fw-bold mt-2 {% if plazos.n_atrasados %}text-danger{% endif %}" style="font-size:28px;">{{ plazos.n_atrasados }}</div>
+            <div class="text-secondary mt-1" style="font-size:10px;">Pasaron su ETA sin entregarse</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="content-card h-100">
+            <div class="text-secondary" style="font-size:11px;">Entregas a tiempo</div>
+            <div class="fw-bold mt-2" style="font-size:28px;">
+                {% if plazos.porcentaje_a_tiempo is not none %}{{ plazos.porcentaje_a_tiempo }}%{% else %}—{% endif %}
+            </div>
+            <div class="text-secondary mt-1" style="font-size:10px;">Sobre {{ plazos.entregas_con_eta }} entrega(s) con ETA</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="content-card h-100">
+            <div class="text-secondary" style="font-size:11px;">Tiempo de ciclo promedio</div>
+            <div class="fw-bold mt-2" style="font-size:28px;">{{ plazos.ciclo_promedio|duracion }}</div>
+            <div class="text-secondary mt-1" style="font-size:10px;">Salida a entrega, despachos entregados</div>
+        </div>
+    </div>
+
+</div>
+
+{% if plazos.atrasados %}
+<div class="content-card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0 text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Despachos atrasados</h5>
+        {% if puede_ver('seguimiento') %}
+        <a href="{{ url_for('seguimiento') }}" class="small text-decoration-none">Ver seguimiento completo</a>
+        {% endif %}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>GRT</th><th>Cliente</th><th>Destino</th><th>ETA</th><th>Retraso</th></tr>
+            </thead>
+            <tbody>
+            {% for d in plazos.atrasados[:5] %}
+                <tr>
+                    <td class="fw-bold">
+                        {% if puede_ver('detalle_despacho') %}
+                        <a href="{{ url_for('detalle_despacho', despacho_id=d.id) }}" class="text-decoration-none">{{ d.numero_grt }}</a>
+                        {% else %}{{ d.numero_grt }}{% endif %}
+                    </td>
+                    <td>{{ d.cliente.razon_social }}</td>
+                    <td>{{ d.destino }}</td>
+                    <td>{{ d.fecha_estimada_entrega.strftime('%d/%m %H:%M') }}</td>
+                    <td>{{ badge_plazo(d) }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- INDICADORES FINANCIEROS Y OPERATIVOS -->
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-lg-4">
+        <div class="content-card h-100">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary" style="font-size:11px;">
+                        Ingresos netos acumulados
+                    </div>
+
+                    <div class="fw-bold text-success mt-2" style="font-size:25px;">
+                        S/ {{ "{:,.2f}".format(indicadores.ingresos_netos) }}
+                    </div>
+
+                    <div class="text-secondary mt-1" style="font-size:10px;">
+                        Ingresos totales menos gastos operativos
+                    </div>
+                </div>
+
+                <div class="rounded-3 p-3 bg-success-subtle text-success">
+                    <i class="bi bi-cash-stack fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="content-card h-100">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary" style="font-size:11px;">
+                        Ocupación de flota operativa
+                    </div>
+
+                    <div class="fw-bold mt-2" style="font-size:25px;">
+                        {{ indicadores.ocupacion_flota }}%
+                    </div>
+
+                    <div class="text-secondary mt-1" style="font-size:10px;">
+                        {{ indicadores.unidades_cargadas }}
+                        de {{ indicadores.capacidad_total }} espacios disponibles
+                    </div>
+                </div>
+
+                <div class="rounded-3 p-3 bg-primary-subtle text-primary">
+                    <i class="bi bi-truck fs-3"></i>
+                </div>
+            </div>
+
+            <div class="progress mt-3" style="height:7px;">
+                <div class="progress-bar bg-primary"
+                     role="progressbar"
+                     style="width: {{ [indicadores.ocupacion_flota, 100]|min }}%;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="content-card h-100">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary" style="font-size:11px;">
+                        Inspecciones PDI aprobadas
+                    </div>
+
+                    <div class="fw-bold mt-2" style="font-size:25px;">
+                        {{ indicadores.tasa_cero_danos }}%
+                    </div>
+
+                    <div class="text-secondary mt-1" style="font-size:10px;">
+                        Porcentaje de inspecciones aprobadas
+                    </div>
+                </div>
+
+                <div class="rounded-3 p-3 bg-success-subtle text-success">
+                    <i class="bi bi-clipboard2-check-fill fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- GRÁFICOS -->
+<div class="row g-3 mb-4">
+
+    <!-- ESTADOS DE VEHÍCULOS -->
+    <div class="col-12 col-xl-5">
+        <div class="content-card h-100">
+
+            <div class="mb-3">
+                <h6 class="section-title">Distribución del inventario</h6>
+                <div class="section-subtitle">
+                    Vehículos según su estado logístico
+                </div>
+            </div>
+
+            <div style="height:290px; position:relative;">
+                <canvas id="graficoEstados"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- INGRESOS Y GASTOS -->
+    <div class="col-12 col-xl-7">
+        <div class="content-card h-100">
+
+            <div class="mb-3">
+                <h6 class="section-title">Análisis financiero por despacho</h6>
+                <div class="section-subtitle">
+                    Comparación de ingresos y gastos operativos en soles
+                </div>
+            </div>
+
+            <div style="height:290px; position:relative;">
+                <canvas id="graficoRentabilidad"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- TABLA DE DESPACHOS -->
+<div class="content-card">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+        <div>
+            <h6 class="section-title">Últimos despachos registrados</h6>
+            <div class="section-subtitle">
+                Seguimiento de las operaciones de transporte automotriz
+            </div>
+        </div>
+
+        <a href="{{ url_for('despachos') }}"
+           class="btn btn-sm btn-outline-primary">
+            Ver todos
+            <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table table-hover mb-0">
+
+            <thead>
+                <tr>
+                    <th>Número GRT</th>
+                    <th>Cliente</th>
+                    <th>Unidad de transporte</th>
+                    <th>Conductor</th>
+                    <th>Vehículos</th>
+                    <th>Fecha</th>
+                    <th>Estado</th>
+                    <th>Detalle</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for despacho in ultimos_despachos %}
+
+                <tr>
+
+                    <td class="fw-bold text-primary">
+                        {{ despacho.numero_grt }}
+                    </td>
+
+                    <td>
+                        {{ despacho.cliente.razon_social }}
+                    </td>
+
+                    <td>
+                        <div class="fw-semibold">
+                            {{ despacho.ciguena.placa_tracto }}
+                        </div>
+                        <div class="text-secondary" style="font-size:10px;">
+                            {{ despacho.ciguena.placa_remolque }}
+                        </div>
+                    </td>
+
+                    <td>
+                        {{ despacho.conductor.nombre_completo }}
+                    </td>
+
+                    <td>
+                        <span class="badge bg-primary-subtle text-primary">
+                            {{ despacho.cantidad_vehiculos }} unidades
+                        </span>
+                    </td>
+
+                    <td>
+                        {{ despacho.fecha_despacho.strftime('%d/%m/%Y') }}
+                    </td>
+
+                    <td>
+                        {% if despacho.estado == "Entregado" %}
+                            <span class="badge bg-success-subtle text-success">
+                                Entregado
+                            </span>
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis">
+                                En curso
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <a href="{{ url_for('detalle_despacho', despacho_id=despacho.id) }}"
+                           class="btn btn-sm btn-light border"
+                           title="Ver detalle">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="8" class="text-center text-secondary py-4">
+                        No hay despachos registrados.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+<script>
+
+    // ==========================================
+    // GRÁFICO 1: DISTRIBUCIÓN DEL INVENTARIO
+    // ==========================================
+
+    const etiquetasEstados = {{ estados | tojson }};
+    const cantidadesEstados = {{ cantidades_estados | tojson }};
+
+    const contextoEstados = document
+        .getElementById('graficoEstados')
+        .getContext('2d');
+
+    new Chart(contextoEstados, {
+
+        type: 'doughnut',
+
+        data: {
+            labels: etiquetasEstados,
+
+            datasets: [{
+                data: cantidadesEstados,
+
+                backgroundColor: [
+                    '#64748b',
+                    '#2563eb',
+                    '#f59e0b',
+                    '#06b6d4',
+                    '#8b5cf6',
+                    '#22c55e'
+                ],
+
+                borderWidth: 3,
+                borderColor: '#ffffff',
+                hoverOffset: 7
+            }]
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+
+            plugins: {
+
+                legend: {
+                    position: 'bottom',
+
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        padding: 15,
+                        font: {
+                            size: 10
+                        }
+                    }
+                },
+
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ' + context.raw + ' vehículos';
+                        }
+                    }
+                }
+
+            }
+
+        }
+
+    });
+
+
+    // ==========================================
+    // GRÁFICO 2: INGRESOS Y GASTOS POR DESPACHO
+    // ==========================================
+
+    const etiquetasRentabilidad = {{ etiquetas_rentabilidad | tojson }};
+    const ingresosDespacho = {{ ingresos_por_despacho | tojson }};
+    const gastosDespacho = {{ gastos_por_despacho | tojson }};
+
+    const contextoRentabilidad = document
+        .getElementById('graficoRentabilidad')
+        .getContext('2d');
+
+    new Chart(contextoRentabilidad, {
+
+        type: 'bar',
+
+        data: {
+
+            labels: etiquetasRentabilidad,
+
+            datasets: [
+
+                {
+                    label: 'Ingresos',
+
+                    data: ingresosDespacho,
+
+                    backgroundColor: '#2563eb',
+                    borderRadius: 5,
+                    maxBarThickness: 35
+                },
+
+                {
+                    label: 'Gastos',
+
+                    data: gastosDespacho,
+
+                    backgroundColor: '#f59e0b',
+                    borderRadius: 5,
+                    maxBarThickness: 35
+                }
+
+            ]
+
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+
+            plugins: {
+
+                legend: {
+                    position: 'bottom',
+
+                    labels: {
+                        usePointStyle: true,
+                        padding: 18,
+                        font: {
+                            size: 11
+                        }
+                    }
+                },
+
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': S/ ' +
+                                context.raw.toLocaleString('es-PE', {
+                                    minimumFractionDigits: 2
+                                });
+                        }
+                    }
+                }
+
+            },
+
+            scales: {
+
+                x: {
+                    grid: {
+                        display: false
+                    },
+
+                    ticks: {
+                        font: {
+                            size: 10
+                        }
+                    }
+                },
+
+                y: {
+                    beginAtZero: true,
+
+                    ticks: {
+                        font: {
+                            size: 10
+                        },
+
+                        callback: function(value) {
+                            return 'S/ ' + value.toLocaleString('es-PE');
+                        }
+                    }
+                }
+
+            }
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}

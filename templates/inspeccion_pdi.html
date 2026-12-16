@@ -1,0 +1,382 @@
+
+{% extends "base.html" %}
+
+{% block title %}Inspección PDI | EVERTRAN CLOUD{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h3 class="fw-bold mb-1">
+                <i class="bi bi-clipboard2-check me-2"></i>Inspección PDI
+            </h3>
+            <p class="text-muted mb-0">
+                Control de calidad y liberación de vehículos para despacho.
+            </p>
+        </div>
+
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalInspeccion">
+            <i class="bi bi-plus-circle me-1"></i> Nueva inspección
+        </button>
+    </div>
+
+    {% set aprobadas = inspecciones | selectattr('dictamen', 'equalto', 'Aprobado PDI') | list %}
+    {% set observadas = inspecciones | selectattr('dictamen', 'equalto', 'Observado') | list %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <p class="text-muted mb-1">Vehículos pendientes</p>
+                            <h2 class="fw-bold mb-0">{{ vehiculos|length }}</h2>
+                        </div>
+                        <i class="bi bi-car-front fs-1 text-secondary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <p class="text-muted mb-1">Inspecciones aprobadas</p>
+                            <h2 class="fw-bold text-success mb-0">{{ aprobadas|length }}</h2>
+                        </div>
+                        <i class="bi bi-check-circle fs-1 text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <p class="text-muted mb-1">Inspecciones observadas</p>
+                            <h2 class="fw-bold text-danger mb-0">{{ observadas|length }}</h2>
+                        </div>
+                        <i class="bi bi-exclamation-triangle fs-1 text-danger"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">Vehículos pendientes de inspección</h5>
+        </div>
+
+        <div class="card-body">
+            {% if vehiculos %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>VIN</th>
+                            <th>Vehículo</th>
+                            <th>Cliente</th>
+                            <th>Estado actual</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in vehiculos %}
+                        <tr>
+                            <td class="fw-semibold">{{ v.vin }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ v.marca }} {{ v.modelo }}</div>
+                                <small class="text-muted">{{ v.anio }} · {{ v.color }}</small>
+                            </td>
+                            <td>{{ v.cliente.razon_social if v.cliente else 'Sin cliente' }}</td>
+                            <td>
+                                {% if v.estado == 'En Taller PDI' %}
+                                    <span class="badge bg-warning text-dark">{{ v.estado }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ v.estado }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button
+                                    class="btn btn-sm btn-primary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalInspeccion"
+                                    data-id="{{ v.id }}"
+                                    data-vin="{{ v.vin }}"
+                                    data-vehiculo="{{ v.marca }} {{ v.modelo }}"
+                                >
+                                    <i class="bi bi-clipboard-check me-1"></i>Inspeccionar
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-check2-all display-4 text-success"></i>
+                <h5 class="mt-2">No hay vehículos pendientes</h5>
+                <p class="text-muted mb-0">Todos los vehículos están fuera de la cola de inspección PDI.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">Historial de inspecciones</h5>
+        </div>
+
+        <div class="card-body">
+            {% if inspecciones %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Fecha</th>
+                            <th>VIN</th>
+                            <th>Inspector</th>
+                            <th>Carrocería</th>
+                            <th>Lunas</th>
+                            <th>Neumáticos</th>
+                            <th>Accesorios</th>
+                            <th>Combustible</th>
+                            <th>Dictamen</th>
+                            <th>Evidencia</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for i in inspecciones %}
+                        <tr>
+                            <td>
+                                {{ i.fecha_inspeccion.strftime('%d/%m/%Y') if i.fecha_inspeccion else '—' }}
+                            </td>
+                            <td class="fw-semibold">
+                                {{ i.vehiculo.vin if i.vehiculo else '—' }}
+                            </td>
+                            <td>{{ i.inspector }}</td>
+                            <td>
+                                {% if i.carroceria_ok %}
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                {% else %}
+                                    <i class="bi bi-x-circle-fill text-danger"></i>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if i.lunas_ok %}
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                {% else %}
+                                    <i class="bi bi-x-circle-fill text-danger"></i>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if i.neumaticos_ok %}
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                {% else %}
+                                    <i class="bi bi-x-circle-fill text-danger"></i>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if i.accesorios_ok %}
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                {% else %}
+                                    <i class="bi bi-x-circle-fill text-danger"></i>
+                                {% endif %}
+                            </td>
+                            <td>{{ i.nivel_combustible }}%</td>
+                            <td>
+                                {% if i.dictamen == 'Aprobado PDI' %}
+                                    <span class="badge bg-success">Aprobado PDI</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Observado</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if i.foto_url %}
+                                    <a href="{{ foto_visible(i.foto_url) }}" target="_blank" rel="noopener">
+                                        <i class="bi bi-image"></i> Ver
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% if i.observaciones or i.danos_detectados %}
+                        <tr class="table-light">
+                            <td colspan="9" class="small">
+                                {% if i.danos_detectados %}
+                                    <strong class="text-danger">Daños:</strong>
+                                    {{ i.danos_detectados }}
+                                {% endif %}
+                                {% if i.observaciones %}
+                                    <span class="ms-2 text-muted">
+                                        <strong>Observaciones:</strong> {{ i.observaciones }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="bi bi-clipboard2 display-4"></i>
+                <p class="mt-2 mb-0">Todavía no hay inspecciones registradas.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+
+<!-- MODAL NUEVA INSPECCIÓN -->
+<div class="modal fade" id="modalInspeccion" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('pdi') }}" enctype="multipart/form-data">
+
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-clipboard2-check me-2"></i>Registrar inspección PDI
+                        </h5>
+                        <small class="text-muted">Verificación de condiciones del vehículo</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Vehículo a inspeccionar *</label>
+                        <select name="vehiculo_id" id="vehiculoInspeccion" class="form-select" required>
+                            <option value="">Seleccionar VIN</option>
+                            {% for v in vehiculos %}
+                            <option value="{{ v.id }}">
+                                {{ v.vin }} — {{ v.marca }} {{ v.modelo }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nombre del inspector *</label>
+                        <input type="text" name="inspector" class="form-control" maxlength="120" required>
+                    </div>
+
+                    <hr>
+
+                    <h6 class="fw-bold mb-3">Lista de verificación</h6>
+                    <p class="text-muted small">
+                        Marca cada componente únicamente si se encuentra en condiciones correctas.
+                    </p>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-check border rounded p-3 ps-5">
+                                <input class="form-check-input" type="checkbox" name="carroceria_ok" id="carroceria">
+                                <label class="form-check-label fw-semibold" for="carroceria">
+                                    Carrocería en buen estado
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check border rounded p-3 ps-5">
+                                <input class="form-check-input" type="checkbox" name="lunas_ok" id="lunas">
+                                <label class="form-check-label fw-semibold" for="lunas">
+                                    Lunas y cristales correctos
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check border rounded p-3 ps-5">
+                                <input class="form-check-input" type="checkbox" name="neumaticos_ok" id="neumaticos">
+                                <label class="form-check-label fw-semibold" for="neumaticos">
+                                    Neumáticos en buen estado
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check border rounded p-3 ps-5">
+                                <input class="form-check-input" type="checkbox" name="accesorios_ok" id="accesorios">
+                                <label class="form-check-label fw-semibold" for="accesorios">
+                                    Accesorios completos
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label fw-semibold">Nivel de combustible (%) *</label>
+                        <input type="number" name="nivel_combustible" class="form-control" min="0" max="100" step="0.01" value="50" required>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label">Daños detectados</label>
+                        <textarea name="danos_detectados" class="form-control" rows="2" placeholder="Describe los daños encontrados, si corresponde..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Foto de evidencia (JPG/PNG, máx. 8 MB)</label>
+                        <input type="file" name="foto" class="form-control" accept="image/jpeg,image/png,image/webp">
+                        <div class="form-text">Se almacena en Amazon S3 cuando la nube está configurada.</div>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label">Observaciones generales</label>
+                        <textarea name="observaciones" class="form-control" rows="2" placeholder="Comentarios adicionales de la inspección..."></textarea>
+                    </div>
+
+                    <div class="alert alert-info mt-3 mb-0 small">
+                        <i class="bi bi-info-circle me-1"></i>
+                        El sistema determina el dictamen automáticamente. Si los cuatro componentes están conformes, el vehículo queda aprobado; si alguno falla, queda observado.
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>Guardar inspección
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const modal = document.getElementById("modalInspeccion");
+
+    modal.addEventListener("show.bs.modal", function (event) {
+        const boton = event.relatedTarget;
+
+        if (boton && boton.dataset.id) {
+            document.getElementById("vehiculoInspeccion").value = boton.dataset.id;
+        }
+    });
+
+    modal.addEventListener("hidden.bs.modal", function () {
+        document.getElementById("vehiculoInspeccion").value = "";
+    });
+});
+</script>
+
+{% endblock %}
